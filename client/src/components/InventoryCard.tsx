@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EditQuantityDialog } from "./EditQuantityDialog";
+import { AddInventoryDialog } from "./AddInventoryDialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,13 +61,19 @@ export function InventoryCard({ article, items }: InventoryCardProps) {
           </div>
         </div>
         
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2">
           {needsOrderCount > 0 && (
             <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200 hidden sm:flex">
               <AlertCircle className="w-3 h-3 mr-1" />
               Дозаказ: {needsOrderCount}
             </Badge>
           )}
+
+          <AddInventoryDialog 
+            prefilledArticle={article}
+            triggerButtonSize="sm"
+            triggerVariant="ghost"
+          />
 
           <AlertDialog>
             <AlertDialogTrigger asChild>

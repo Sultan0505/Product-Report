@@ -31,14 +31,24 @@ const formSchema = api.inventory.create.input.extend({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function AddInventoryDialog() {
+interface AddInventoryDialogProps {
+  prefilledArticle?: string;
+  triggerButtonSize?: "sm" | "default" | "lg";
+  triggerVariant?: "default" | "outline" | "ghost";
+}
+
+export function AddInventoryDialog({ 
+  prefilledArticle,
+  triggerButtonSize = "default",
+  triggerVariant = "default"
+}: AddInventoryDialogProps = {}) {
   const [open, setOpen] = useState(false);
   const createMutation = useCreateInventory();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      article: "",
+      article: prefilledArticle || "",
       color: "",
       quantity: 0,
     },
@@ -56,36 +66,52 @@ export function AddInventoryDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-primary hover:bg-primary/90 text-white font-medium shadow-md shadow-primary/20">
+        <Button 
+          size={triggerButtonSize}
+          variant={triggerVariant}
+          className={triggerVariant === "default" ? "bg-primary hover:bg-primary/90 text-white font-medium shadow-md shadow-primary/20" : ""}
+        >
           <Plus className="w-4 h-4 mr-2" />
-          Добавить товар
+          {prefilledArticle ? "Добавить цвет" : "Добавить товар"}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px] rounded-2xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Новый товар</DialogTitle>
+          <DialogTitle className="font-display text-2xl">
+            {prefilledArticle ? `Добавить цвет к ${prefilledArticle}` : "Новый товар"}
+          </DialogTitle>
           <DialogDescription>
-            Добавьте новый артикул и цвет в систему склада.
+            {prefilledArticle 
+              ? "Добавьте новый цвет к существующему артикулу."
+              : "Добавьте новый артикул и цвет в систему склада."
+            }
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 mt-4">
-            <FormField
-              control={form.control}
-              name="article"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Артикул</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Например: ART-12345" className="rounded-xl" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {!prefilledArticle && (
+              <FormField
+                control={form.control}
+                name="article"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Артикул</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Например: ART-12345" className="rounded-xl" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            {prefilledArticle && (
+              <div className="bg-slate-100 p-3 rounded-xl text-sm font-medium text-slate-700">
+                Артикул: <span className="font-bold text-slate-900">{prefilledArticle}</span>
+              </div>
+            )}
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className={prefilledArticle ? "space-y-4" : "grid grid-cols-2 gap-4"}>
               <FormField
                 control={form.control}
                 name="color"
