@@ -1,38 +1,67 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { inventory, type InventoryItem, type InsertInventoryItem } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getInventory(): Promise<InventoryItem[]>;
+  getInventoryItem(id: number): Promise<InventoryItem | undefined>;
+  getInventoryByArticle(article: string): Promise<InventoryItem[]>;
+  createInventoryItem(item: InsertInventoryItem): Promise<InventoryItem>;
+  updateInventoryItem(id: number, quantity: number): Promise<InventoryItem>;
+  deleteInventoryItem(id: number): Promise<void>;
+  deleteArticle(article: string): Promise<void>;
+  clearInventory(): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getInventory(): Promise<InventoryItem[]> {
+    return await db.select().from(inventory);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getInventoryItem(id: number): Promise<InventoryItem | undefined> {
+    const [item] = await db.select().from(inventory).where(eq(inventory.id, id));
+    return item;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getInventoryByArticle(article: string): Promise<InventoryItem[]> {
+    return await db.select().from(inventory).where(eq(inventory.article, article));
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createInventoryItem(item: InsertInventoryItem): Promise<InventoryItem> {
+    const [existing] = await db.select().from(inventory)
+      .where(and(eq(inventory.article, item.article), eq(inventory.color, item.color)));
+    
+    if (existing) {
+      const [updated] = await db.update(inventory)
+        .set({ quantity: existing.quantity + item.quantity })
+        .where(eq(inventory.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [newItem] = await db.insert(inventory).values(item).returning();
+    return newItem;
+  }
+
+  async updateInventoryItem(id: number, quantity: number): Promise<InventoryItem> {
+    const [updated] = await db.update(inventory)
+      .set({ quantity })
+      .where(eq(inventory.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteInventoryItem(id: number): Promise<void> {
+    await db.delete(inventory).where(eq(inventory.id, id));
+  }
+
+  async deleteArticle(article: string): Promise<void> {
+    await db.delete(inventory).where(eq(inventory.article, article));
+  }
+
+  async clearInventory(): Promise<void> {
+    await db.delete(inventory);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
